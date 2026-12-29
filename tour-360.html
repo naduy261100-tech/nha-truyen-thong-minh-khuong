@@ -1,0 +1,1568 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Tham quan 360° – Nhà Truyền Thống Trường Tiểu học Minh Khương</title>
+<style>
+  :root {
+    --gold: #f5c86b;
+    --gold-strong: #ffda85;
+    --wood-dark: rgba(34, 17, 8, 0.84);
+    --wood-glass: rgba(42, 20, 9, 0.72);
+    --wood-border: rgba(245, 200, 107, 0.34);
+    --text-main: #fff8ee;
+    --text-muted: #e6d5bf;
+    --accent: #d94626;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #140a04;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    color: var(--text-main);
+    user-select: none; -webkit-user-select: none;
+  }
+
+  /* ---- VIEWPORT LAYERS ---- */
+  #app { position: relative; width: 100%; height: 100%; overflow: hidden; }
+
+  /* Scene 1: Exterior */
+  #scene-exterior {
+    position: absolute; inset: 0; z-index: 10;
+    background: #140a04;
+    transition: opacity 0.65s ease, transform 0.65s ease;
+    opacity: 1; transform: scale(1);
+    overflow: hidden;
+  }
+  #scene-exterior.hidden {
+    opacity: 0; transform: scale(1.06); pointer-events: none;
+  }
+  .ext-stage {
+    position: relative; width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+  .ext-bg-blur {
+    position: absolute; inset: -24px;
+    background-size: cover; background-position: center;
+    filter: blur(22px) brightness(0.45);
+    transform: scale(1.08);
+  }
+  .ext-frame {
+    position: relative;
+    width: min(100vw, calc(100vh * 4 / 3));
+    height: min(100vh, calc(100vw * 3 / 4));
+    max-width: 100%; max-height: 100%;
+    box-shadow: 0 24px 80px rgba(0,0,0,0.65);
+    overflow: hidden;
+  }
+  .ext-img {
+    width: 100%; height: 100%; object-fit: cover; display: block;
+    transition: transform 0.25s ease-out;
+  }
+  .ext-vignette {
+    position: absolute; inset: 0; pointer-events: none;
+    background: linear-gradient(180deg, rgba(16,8,3,0.48) 0%, rgba(16,8,3,0.0) 26%, rgba(16,8,3,0.0) 70%, rgba(16,8,3,0.68) 100%);
+  }
+
+  /* Glowing Door Entry Hotspot on Exterior */
+  .door-hotspot {
+    position: absolute;
+    left: 28.5%; top: 53.5%;
+    transform: translate(-50%, -50%);
+    cursor: pointer; z-index: 15;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+  }
+  .door-pulse {
+    width: 58px; height: 58px; border-radius: 50%;
+    background: radial-gradient(circle, rgba(255,220,130,0.95) 0%, rgba(217,119,38,0.85) 60%, rgba(160,60,15,0.2) 100%);
+    border: 2.5px solid #fff7e0;
+    box-shadow: 0 0 0 0 rgba(255, 214, 112, 0.7), 0 8px 24px rgba(0,0,0,0.45);
+    display: flex; align-items: center; justify-content: center;
+    animation: pulseRing 2.1s infinite;
+    transition: transform 0.22s ease;
+  }
+  .door-hotspot:hover .door-pulse { transform: scale(1.12); }
+  .door-label {
+    background: var(--wood-dark);
+    border: 1px solid var(--gold);
+    color: var(--gold-strong);
+    padding: 7px 14px; border-radius: 999px;
+    font-size: 13.5px; font-weight: 700; letter-spacing: 0.2px;
+    white-space: nowrap;
+    box-shadow: 0 8px 22px rgba(0,0,0,0.45);
+    backdrop-filter: blur(8px);
+  }
+  @keyframes pulseRing {
+    0%   { box-shadow: 0 0 0 0 rgba(255, 216, 120, 0.72), 0 8px 24px rgba(0,0,0,0.45); }
+    70%  { box-shadow: 0 0 0 22px rgba(255, 216, 120, 0), 0 8px 24px rgba(0,0,0,0.45); }
+    100% { box-shadow: 0 0 0 0 rgba(255, 216, 120, 0), 0 8px 24px rgba(0,0,0,0.45); }
+  }
+
+  .ext-cta-bar {
+    position: absolute; bottom: 26px; left: 50%; transform: translateX(-50%);
+    z-index: 16; display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+    width: max-content; max-width: 92vw;
+  }
+  .btn-enter {
+    display: inline-flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, #c9481d, #8f280c);
+    color: #fffaf0; border: 1.5px solid var(--gold);
+    padding: 12px 24px; border-radius: 999px;
+    font-size: 15px; font-weight: 700; cursor: pointer;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.5), 0 0 20px rgba(245,200,107,0.28);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, filter 0.2s ease;
+  }
+  .btn-enter:hover { transform: translateY(-2px); filter: brightness(1.08); box-shadow: 0 16px 36px rgba(0,0,0,0.6), 0 0 28px rgba(245,200,107,0.42); }
+  .btn-enter:active { transform: translateY(0); }
+
+  /* Scene 2: Interior 360 WebGL */
+  #scene-interior {
+    position: absolute; inset: 0; z-index: 5;
+    opacity: 0; pointer-events: none;
+    transition: opacity 0.65s ease;
+  }
+  #scene-interior.active { opacity: 1; pointer-events: auto; }
+  #gl-canvas {
+    width: 100%; height: 100%; display: block;
+    cursor: grab; touch-action: none;
+  }
+  #gl-canvas:active { cursor: grabbing; }
+
+  /* 3D Projected Hotspots Layer */
+  #hotspots-layer {
+    position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 8;
+  }
+  .hs-pin {
+    position: absolute; left: 0; top: 0;
+    transform: translate(-50%, -50%);
+    pointer-events: auto; cursor: pointer;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+    transition: opacity 0.2s ease;
+  }
+  .hs-dot {
+    position: relative;
+    width: 28px; height: 28px; border-radius: 50%;
+    background: rgba(30, 18, 10, 0.62);
+    border: 1.5px solid rgba(245, 200, 107, 0.96);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 0 0 rgba(245, 200, 107, 0.42), 0 4px 14px rgba(0,0,0,0.48);
+    animation: pinPulse 2.8s infinite;
+    transition: transform 0.18s ease, background 0.18s ease;
+    backdrop-filter: blur(4px);
+  }
+  .hs-dot::after {
+    content: ""; width: 7px; height: 7px; border-radius: 50%;
+    background: #fff1c9; box-shadow: 0 0 9px 3px rgba(245, 200, 107, 0.78);
+  }
+  .hs-pin.hs-portal .hs-dot {
+    border-color: #fff2ca;
+    background: rgba(108, 55, 20, 0.72);
+  }
+  .hs-pin.hs-portal .hs-dot::after { width: 8px; height: 8px; background: #fff8e8; }
+  .hs-pin:hover .hs-dot { transform: scale(1.16); background: rgba(170, 112, 37, 0.82); }
+  .hs-tag {
+    background: rgba(28, 14, 6, 0.84);
+    border: 1px solid rgba(245, 200, 107, 0.45);
+    color: #fff6e6;
+    font-size: 12px; font-weight: 600;
+    padding: 4px 10px; border-radius: 999px;
+    white-space: nowrap;
+    backdrop-filter: blur(6px);
+    box-shadow: 0 4px 12px rgba(0,0,0,0.45);
+    opacity: 0.92;
+  }
+  @keyframes pinPulse {
+    0%   { box-shadow: 0 0 0 0 rgba(245, 200, 107, 0.55), 0 4px 14px rgba(0,0,0,0.5); }
+    70%  { box-shadow: 0 0 0 13px rgba(245, 200, 107, 0), 0 4px 14px rgba(0,0,0,0.5); }
+    100% { box-shadow: 0 0 0 0 rgba(245, 200, 107, 0), 0 4px 14px rgba(0,0,0,0.5); }
+  }
+
+  /* ---- SHARED TOP HEADER HUD ---- */
+  .top-hud {
+    position: absolute; top: 14px; left: 16px; right: 16px; z-index: 30;
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    pointer-events: none;
+  }
+  .brand-card {
+    pointer-events: auto;
+    background: var(--wood-glass);
+    border: 1px solid var(--wood-border);
+    backdrop-filter: blur(12px);
+    border-radius: 14px; padding: 10px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.38);
+    max-width: min(460px, 70vw);
+  }
+  .brand-badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 700; letter-spacing: 0.7px; text-transform: uppercase;
+    color: var(--gold); margin-bottom: 2px;
+  }
+  .brand-title {
+    font-size: clamp(14px, 2vw, 18px); font-weight: 800; line-height: 1.25;
+    color: #fffaf0; text-shadow: 0 1px 6px rgba(0,0,0,0.45);
+  }
+  .brand-sub {
+    font-size: 12px; color: var(--text-muted); margin-top: 2px;
+  }
+
+  .top-actions {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end;
+  }
+  .hud-btn {
+    height: 38px; min-width: 38px; padding: 0 12px;
+    border-radius: 10px;
+    background: var(--wood-glass);
+    border: 1px solid var(--wood-border);
+    color: var(--text-main);
+    font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    cursor: pointer; backdrop-filter: blur(10px);
+    box-shadow: 0 6px 18px rgba(0,0,0,0.32);
+    transition: background 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+  }
+  .hud-btn:hover { background: rgba(94, 42, 16, 0.86); border-color: var(--gold); }
+  .hud-btn.active { background: rgba(180, 66, 22, 0.88); border-color: var(--gold-strong); color: #fff; }
+  .hud-btn svg { width: 17px; height: 17px; flex-shrink: 0; }
+
+  /* Compass Pill */
+  .compass-box {
+    pointer-events: auto;
+    height: 38px; padding: 0 12px; border-radius: 10px;
+    background: var(--wood-glass); border: 1px solid var(--wood-border);
+    backdrop-filter: blur(10px);
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12px; font-weight: 700; color: var(--gold-strong);
+  }
+  .compass-dial {
+    width: 22px; height: 22px; border-radius: 50%;
+    border: 1.5px solid rgba(245,200,107,0.55);
+    position: relative; display: flex; align-items: center; justify-content: center;
+  }
+  .compass-needle {
+    width: 0; height: 0;
+    border-left: 4px solid transparent;
+    border-right: 4px solid transparent;
+    border-bottom: 10px solid #ff6b45;
+    transform-origin: center 7px;
+    transition: transform 0.06s linear;
+  }
+
+  /* ---- BOTTOM NAVIGATION BAR (Interior) ---- */
+  .bottom-hud {
+    position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
+    z-index: 25;
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    width: max-content; max-width: 96vw;
+    pointer-events: none;
+    transition: opacity 0.35s ease, transform 0.35s ease;
+  }
+  .bottom-hud.hidden { opacity: 0; transform: translate(-50%, 16px); pointer-events: none; }
+  .hint-pill {
+    background: rgba(24, 12, 5, 0.72);
+    border: 1px solid rgba(245, 200, 107, 0.24);
+    color: var(--text-muted);
+    font-size: 11.5px; padding: 4px 12px; border-radius: 999px;
+    backdrop-filter: blur(6px);
+  }
+  .zone-bar {
+    pointer-events: auto;
+    display: flex; align-items: center; gap: 6px;
+    padding: 6px; border-radius: 14px;
+    background: var(--wood-glass);
+    border: 1px solid var(--wood-border);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 32px rgba(0,0,0,0.45);
+    overflow-x: auto; max-width: 94vw;
+    scrollbar-width: none;
+  }
+  .zone-bar::-webkit-scrollbar { display: none; }
+  .zone-btn {
+    border: 1px solid transparent; background: transparent;
+    color: var(--text-main); padding: 8px 13px; border-radius: 10px;
+    font-size: 13px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 6px;
+    transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+  }
+  .zone-btn:hover { background: rgba(245, 200, 107, 0.14); color: var(--gold-strong); }
+  .zone-btn.active {
+    background: linear-gradient(135deg, rgba(196, 72, 26, 0.92), rgba(138, 39, 12, 0.92));
+    border-color: var(--gold); color: #fffaf0;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+  }
+  .zone-sep { width: 1px; height: 22px; background: rgba(245,200,107,0.24); flex-shrink: 0; }
+
+  /* ---- INFO MODAL ---- */
+  .modal-backdrop {
+    position: absolute; inset: 0; z-index: 40;
+    background: rgba(12, 6, 2, 0.56); backdrop-filter: blur(5px);
+    display: flex; align-items: center; justify-content: center; padding: 18px;
+    opacity: 0; pointer-events: none; transition: opacity 0.25s ease;
+  }
+  .modal-backdrop.open { opacity: 1; pointer-events: auto; }
+  .modal-card {
+    width: min(490px, 94vw);
+    background: linear-gradient(160deg, rgba(50, 24, 11, 0.96), rgba(28, 13, 6, 0.98));
+    border: 1.5px solid var(--gold);
+    border-radius: 18px; padding: 22px 24px;
+    box-shadow: 0 24px 64px rgba(0,0,0,0.65);
+    transform: translateY(14px) scale(0.97);
+    transition: transform 0.25s ease;
+  }
+  .modal-backdrop.open .modal-card { transform: translateY(0) scale(1); }
+  .modal-head {
+    display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+    margin-bottom: 12px; padding-bottom: 10px;
+    border-bottom: 1px solid rgba(245, 200, 107, 0.22);
+  }
+  .modal-kicker { font-size: 11px; font-weight: 700; letter-spacing: 0.8px; text-transform: uppercase; color: var(--gold); }
+  .modal-title { font-size: 19px; font-weight: 800; color: #fffaf0; margin-top: 3px; }
+  .modal-close {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: rgba(255,255,255,0.08); border: 1px solid rgba(245,200,107,0.3);
+    color: var(--text-main); font-size: 18px; line-height: 1; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  }
+  .modal-close:hover { background: rgba(200, 70, 26, 0.75); }
+  .modal-body { font-size: 14.5px; line-height: 1.65; color: #f4e8d8; }
+  .modal-body ul { margin: 10px 0 4px 18px; }
+  .modal-body li { margin-bottom: 6px; }
+  .modal-audio-actions {
+    display: flex; align-items: center; gap: 8px; flex-wrap: wrap;
+    margin: 0 0 13px;
+  }
+  .audio-action-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+    min-height: 34px; padding: 7px 11px; border-radius: 9px;
+    border: 1px solid rgba(245,200,107,.42); background: rgba(245,200,107,.10);
+    color: #fff5df; font-size: 12px; font-weight: 650; cursor: pointer;
+  }
+  .audio-action-btn:hover { background: rgba(245,200,107,.18); }
+  .audio-action-btn svg { width: 15px; height: 15px; }
+  .audio-panel {
+    position: absolute; top: 62px; right: 16px; z-index: 45;
+    width: min(360px, calc(100vw - 28px)); max-height: min(76vh, 620px); overflow: auto;
+    padding: 16px; border-radius: 15px;
+    background: rgba(31, 18, 10, .96); border: 1px solid var(--wood-border);
+    box-shadow: 0 20px 48px rgba(0,0,0,.55); backdrop-filter: blur(16px);
+    color: var(--text-main); display: none;
+  }
+  .audio-panel.open { display: block; }
+  .audio-panel-head { display:flex; align-items:center; justify-content:space-between; gap:12px; margin-bottom:12px; }
+  .audio-panel-title { font-size: 15px; font-weight: 800; color: #fff8ee; }
+  .audio-panel-close { border:0; background:transparent; color:#f4e8d8; font-size:22px; cursor:pointer; padding:2px 7px; }
+  .audio-group { padding: 11px 0; border-top: 1px solid rgba(245,200,107,.16); }
+  .audio-group:first-of-type { border-top: 0; }
+  .audio-label-row { display:flex; align-items:center; justify-content:space-between; gap:10px; margin-bottom:7px; }
+  .audio-label { font-size:12px; font-weight:700; color:#f6dfbd; }
+  .audio-value { font-size:11px; color:#e6d5bf; font-variant-numeric:tabular-nums; }
+  .audio-panel input[type="range"] { width:100%; accent-color:#d4a64c; }
+  .audio-panel select, .audio-panel input[type="file"] {
+    width:100%; color:#fff4df; background:rgba(255,255,255,.07);
+    border:1px solid rgba(245,200,107,.28); border-radius:8px; padding:9px; font-size:12px;
+  }
+  .audio-panel input[type="file"] { font-size:11px; }
+  .audio-help { margin-top:7px; color:#d8c5ad; font-size:11px; line-height:1.45; }
+  .audio-toggle-row { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  .audio-toggle-btn {
+    min-height:34px; padding:7px 12px; border-radius:9px; cursor:pointer;
+    border:1px solid var(--wood-border); background:rgba(245,200,107,.12); color:#fff3d9;
+    font-size:12px; font-weight:700;
+  }
+  .audio-toggle-btn.active { background:rgba(137,91,31,.52); border-color:var(--gold); }
+  .speech-status {
+    position:absolute; z-index:28; left:50%; bottom:82px; transform:translateX(-50%);
+    display:none; max-width:88vw; padding:6px 12px; border-radius:999px;
+    color:#fff4df; background:rgba(28,16,9,.84); border:1px solid rgba(245,200,107,.38);
+    font-size:11px; box-shadow:0 5px 18px rgba(0,0,0,.35); backdrop-filter:blur(8px);
+    white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  }
+  .speech-status.visible { display:block; }
+  .brand-badge { letter-spacing: 1px; }
+  .zone-btn { gap: 0; }
+  .hud-btn:focus-visible, .zone-btn:focus-visible, .audio-action-btn:focus-visible,
+  .audio-toggle-btn:focus-visible, .btn-enter:focus-visible { outline:2px solid #ffe3a1; outline-offset:3px; }
+
+  /* Mobile tweaks */
+  @media (max-width: 680px) {
+    .brand-sub { display: none; }
+    .brand-card { padding: 9px 11px; max-width: 56vw; }
+    .brand-badge { font-size: 9px; }
+    .brand-title { font-size: 12px; }
+    .top-hud { top: 9px; left: 9px; right: 9px; gap: 6px; }
+    .top-actions { gap: 5px; }
+    .hud-btn span.lbl { display: none; }
+    .hud-btn { padding: 0 8px; min-width: 35px; height: 36px; }
+    .hud-btn svg { width: 16px; height: 16px; }
+    .hs-tag { font-size: 11px; padding: 3px 8px; }
+    .zone-btn { padding: 7px 10px; font-size: 12px; }
+    .audio-panel { top: 54px; right: 9px; }
+    .speech-status { bottom: 91px; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- TOP HUD -->
+  <div class="top-hud">
+    <div class="brand-card">
+      <div class="brand-badge">KHÔNG GIAN THAM QUAN 360°</div>
+      <div class="brand-title">Nhà Truyền Thống – Trường Tiểu học Minh Khương</div>
+      <div class="brand-sub" id="scene-subtitle">Mặt tiền Nhà Truyền Thống • Nhấn cửa chính để bước vào không gian 360°</div>
+    </div>
+
+    <div class="top-actions">
+      <div class="compass-box" id="compass-box" style="display:none;" title="Hướng nhìn hiện tại">
+        <div class="compass-dial"><div class="compass-needle" id="compass-needle"></div></div>
+        <span id="compass-label">Truyền thống</span>
+      </div>
+      <button class="hud-btn" id="btn-scene-toggle" title="Chuyển cảnh Ngoại cảnh / Bên trong 360°">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5L12 3l9 7.5V21a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1v-10.5z"/></svg>
+        <span class="lbl" id="btn-scene-label">Vào trong 360°</span>
+      </button>
+      <button class="hud-btn" id="btn-autorotate" style="display:none;" title="Tự xoay 360°">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg>
+        <span class="lbl">Tự xoay</span>
+      </button>
+      <button class="hud-btn active" id="btn-hotspots" style="display:none;" title="Ẩn / hiện các điểm tương tác" aria-label="Điểm tương tác">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="2"/><path d="M12 2v2M22 12h-2M12 22v-2M2 12h2"/></svg>
+        <span class="lbl">Điểm chạm</span>
+      </button>
+      <button class="hud-btn active" id="btn-speech" title="Bật / tắt thuyết minh giọng nói" aria-label="Bật tắt thuyết minh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10v4h4l5 4V6l-5 4H4z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+        <span class="lbl">Thuyết minh</span>
+      </button>
+      <button class="hud-btn" id="btn-audio-settings" title="Tùy chỉnh âm thanh" aria-label="Tùy chỉnh âm thanh">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+      </button>
+      <button class="hud-btn" id="btn-zoom-in" style="display:none;" title="Phóng to" aria-label="Phóng to"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="7.2"/><path d="M16.2 16.2 21 21M10.8 7.5v6.6M7.5 10.8h6.6"/></svg></button>
+      <button class="hud-btn" id="btn-zoom-out" style="display:none;" title="Thu nhỏ" aria-label="Thu nhỏ"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10.8" cy="10.8" r="7.2"/><path d="M16.2 16.2 21 21M7.5 10.8h6.6"/></svg></button>
+      <button class="hud-btn" id="btn-fullscreen" title="Toàn màn hình">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- SCENE 1: EXTERIOR -->
+  <div id="scene-exterior">
+    <div class="ext-stage">
+      <div class="ext-bg-blur" id="ext-bg-blur"></div>
+      <div class="ext-frame" id="ext-frame">
+        <img class="ext-img" id="ext-img" alt="Mặt tiền Nhà Truyền Thống Trường Tiểu học Minh Khương" />
+        <div class="ext-vignette"></div>
+        <div class="door-hotspot" id="door-hotspot" title="Bước vào bên trong Nhà Truyền Thống 360°">
+          <div class="door-pulse">
+            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fffaf0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+          </div>
+          <div class="door-label">Bước vào trong 360°</div>
+        </div>
+      </div>
+    </div>
+    <div class="ext-cta-bar">
+      <button class="btn-enter" id="btn-enter-main">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+        Khám phá không gian 360° bên trong
+      </button>
+    </div>
+  </div>
+
+  <!-- SCENE 2: INTERIOR 360 WEBGL -->
+  <div id="scene-interior">
+    <canvas id="gl-canvas"></canvas>
+    <div id="hotspots-layer"></div>
+  </div>
+
+  <!-- BOTTOM NAVIGATION (Interior) -->
+  <div class="bottom-hud hidden" id="bottom-hud">
+    <div class="hint-pill">Kéo hoặc vuốt để xoay • Cuộn / chụm hai ngón để chỉnh góc nhìn • Phím mũi tên để xoay</div>
+    <div class="zone-bar">
+      <button class="zone-btn active" data-zone="N">Khu Truyền Thống</button>
+      <button class="zone-btn" data-zone="E">Thư Viện Xanh &amp; STEM</button>
+      <button class="zone-btn" data-zone="S">Cửa Chính – Sân Trường</button>
+      <button class="zone-btn" data-zone="W">Văn Hóa Dao &amp; Páo Dung</button>
+      <div class="zone-sep"></div>
+      <button class="zone-btn" data-zone="UP">Trần Cót Tre</button>
+      <button class="zone-btn" data-zone="EXT">Ra Sân Trường</button>
+    </div>
+  </div>
+
+  <!-- INFO MODAL -->
+  <div class="modal-backdrop" id="info-modal">
+    <div class="modal-card">
+      <div class="modal-head">
+        <div>
+          <div class="modal-kicker" id="modal-kicker">Góc Trưng Bày</div>
+          <div class="modal-title" id="modal-title">Tiêu đề</div>
+        </div>
+        <button class="modal-close" id="modal-close" aria-label="Đóng"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+      </div>
+      <div class="modal-audio-actions">
+        <button class="audio-action-btn" id="btn-modal-speak" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 10v4h4l5 4V6l-5 4H4zM16 9a4 4 0 0 1 0 6"/></svg>
+          <span>Nghe thuyết minh</span>
+        </button>
+        <button class="audio-action-btn" id="btn-modal-stop" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="6" y="6" width="12" height="12" rx="1.5"/></svg>
+          <span>Dừng đọc</span>
+        </button>
+      </div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <div class="audio-panel" id="audio-panel" aria-label="Tùy chỉnh âm thanh">
+    <div class="audio-panel-head">
+      <div class="audio-panel-title">Tùy chỉnh âm thanh</div>
+      <button class="audio-panel-close" id="audio-panel-close" type="button" aria-label="Đóng bảng âm thanh"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </div>
+    <div class="audio-group">
+      <div class="audio-toggle-row">
+        <div>
+          <div class="audio-label">Thuyết minh tiếng Việt</div>
+          <div class="audio-help">Ưu tiên giọng tiếng Việt chất lượng cao nếu thiết bị có cung cấp; chất giọng phụ thuộc hệ điều hành.</div>
+        </div>
+        <button class="audio-toggle-btn active" id="audio-speech-toggle" type="button">Đang bật</button>
+      </div>
+    </div>
+    <div class="audio-group">
+      <div class="audio-label-row"><label class="audio-label" for="voice-select">Giọng đọc</label><span class="audio-value" id="voice-state">Tự động</span></div>
+      <select id="voice-select"><option value="">Tự chọn giọng tiếng Việt</option></select>
+      <div class="audio-help">Giọng đọc do hệ điều hành cung cấp. Muốn có chất giọng tự nhiên như phát thanh viên, nên dùng bản thu âm người thật; trình duyệt không thể tự tạo ra giọng Neural nếu máy chưa cài.</div>
+    </div>
+    <div class="audio-group">
+      <div class="audio-label-row"><label class="audio-label" for="speech-rate">Tốc độ đọc</label><span class="audio-value" id="speech-rate-value">0,90×</span></div>
+      <input id="speech-rate" type="range" min="0.78" max="1.08" step="0.01" value="0.90" />
+      <div class="audio-label-row" style="margin-top:10px"><label class="audio-label" for="speech-volume">Âm lượng giọng đọc</label><span class="audio-value" id="speech-volume-value">100%</span></div>
+      <input id="speech-volume" type="range" min="0.2" max="1" step="0.05" value="1" />
+    </div>
+    <div class="audio-group">
+      <div class="audio-toggle-row">
+        <div>
+          <div class="audio-label">Nhạc nền mô phỏng âm hưởng vùng cao</div>
+          <div class="audio-help" id="music-state">Nhạc nền sẽ bắt đầu khi vào không gian 360°.</div>
+        </div>
+        <button class="audio-toggle-btn active" id="music-toggle" type="button">Đang bật</button>
+      </div>
+      <div class="audio-label-row" style="margin-top:12px"><label class="audio-label" for="music-volume">Âm lượng nhạc nền</label><span class="audio-value" id="music-volume-value">22%</span></div>
+      <input id="music-volume" type="range" min="0" max="0.55" step="0.01" value="0.22" />
+      <div class="audio-help">Nhạc được tạo trực tiếp bằng Web Audio API, không cần mạng. Đây là hòa âm mô phỏng, không thay thế bản thu Páo Dung thực tế.</div>
+    </div>
+    <div class="audio-group">
+      <label class="audio-label" for="music-file">Chọn bản thu Páo Dung của nhà trường (.mp3)</label>
+      <input id="music-file" type="file" accept="audio/mpeg,audio/mp3,audio/*" />
+      <div class="audio-help">Tệp được phát trực tiếp từ thiết bị, không tải lên mạng. Muốn phát lại, hãy bật Nhạc nền.</div>
+    </div>
+  </div>
+  <div class="speech-status" id="speech-status" role="status" aria-live="polite"></div>
+
+</div>
+
+<script>
+(function() {
+  'use strict';
+
+  // ---- EMBEDDED OFFLINE ASSETS ----
+  const ASSETS = {
+    EXT:  "assets/panorama/exterior.jpg",
+    N:    "assets/panorama/north.jpg",
+    E:    "assets/panorama/east.jpg",
+    S:    "assets/panorama/south.jpg",
+    W:    "assets/panorama/west.jpg",
+    UP:   "assets/panorama/ceiling.jpg",
+    DOWN: "assets/panorama/floor.jpg"
+  };
+
+  // Setup exterior image
+  const extImg = document.getElementById('ext-img');
+  const extBgBlur = document.getElementById('ext-bg-blur');
+  extImg.src = ASSETS.EXT;
+  extBgBlur.style.backgroundImage = `url(${ASSETS.EXT})`;
+
+  // Subtle parallax on exterior mouse move
+  const extFrame = document.getElementById('ext-frame');
+  extFrame.addEventListener('mousemove', (e) => {
+    const r = extFrame.getBoundingClientRect();
+    const nx = ((e.clientX - r.left) / r.width - 0.5) * -10;
+    const ny = ((e.clientY - r.top) / r.height - 0.5) * -8;
+    extImg.style.transform = `scale(1.03) translate(${nx}px, ${ny}px)`;
+  });
+  extFrame.addEventListener('mouseleave', () => {
+    extImg.style.transform = 'scale(1) translate(0, 0)';
+  });
+
+  // ---- HOTSPOT DATA (3D yaw/pitch in degrees: N=0, E=90, S=180, W=270) ----
+  const HOTSPOTS = [
+    {
+      id: 'hs-tradition',
+      yaw: 0, pitch: 8,
+      label: 'Khu Truyền Thống Nhà Trường',
+      kicker: 'Trung tâm Nhà Truyền Thống',
+      title: 'Lịch Sử & Truyền Thống Trường Tiểu Học Minh Khương',
+      html: `<p>Không gian trang trọng nhất của Nhà Truyền Thống, lưu giữ chặng đường xây dựng và trưởng thành của các thế hệ thầy và trò Trường Tiểu học Minh Khương.</p>
+             <ul>
+               <li><strong>Hệ thống ảnh tư liệu:</strong> Ghi dấu các cột mốc phát triển, tập thể cán bộ giáo viên và học sinh tiêu biểu qua từng thời kỳ.</li>
+               <li><strong>Tích hợp mã QR số hóa:</strong> Học sinh và khách tham quan có thể tra cứu trực tiếp hồ sơ truyền thống, thành tích thi đua của nhà trường.</li>
+             </ul>`
+    },
+    {
+      id: 'hs-guestbook',
+      yaw: 0, pitch: -21,
+      label: 'Sổ Vàng Lưu Niệm',
+      kicker: 'Góc Giao Lưu & Lưu Bút',
+      title: 'Bàn Sổ Vàng & Tư Liệu Giáo Dục',
+      html: `<p>Nơi đón tiếp đại biểu, phụ huynh và các em học sinh dừng chân đọc tư liệu truyền thống, ghi lại cảm tưởng sau mỗi buổi sinh hoạt ngoại khóa và trải nghiệm giáo dục địa phương.</p>`
+    },
+    {
+      id: 'hs-library',
+      yaw: 63, pitch: -4,
+      label: 'Thư Viện Xanh',
+      kicker: 'Không Gian Văn Hóa Đọc',
+      title: 'Góc Thư Viện Xanh Thân Thiện',
+      html: `<p>Khu vực đọc sách mở được bố trí hài hòa giữa không gian gỗ tự nhiên và ánh sáng sân trường, khơi dậy niềm yêu thích đọc sách cho học sinh tiểu học.</p>
+             <ul>
+               <li>Đa dạng đầu sách thiếu nhi, truyện lịch sử, sách kỹ năng sống và tài liệu tìm hiểu văn hóa các dân tộc Tuyên Quang.</li>
+               <li>Kết hợp mã QR thư viện số giúp tra cứu và nghe sách nói thuận tiện.</li>
+             </ul>`
+    },
+    {
+      id: 'hs-stem',
+      yaw: 103, pitch: -9,
+      label: 'Sản Phẩm STEM & Sáng Tạo',
+      kicker: 'Học Đi Đôi Với Hành',
+      title: 'Góc Trưng Bày Sản Phẩm STEM & Sáng Tạo',
+      html: `<p>Trưng bày các mô hình thủ công và kỹ thuật do chính học sinh Trường Tiểu học Minh Khương chế tạo từ vật liệu tre, gỗ thân thiện với môi trường.</p>
+             <ul>
+               <li>Mô hình nhà sàn truyền thống, cọn nước vùng cao, cầu tre, cối xay gió và khu vui chơi sáng tạo.</li>
+               <li>Gắn kết kiến thức Khoa học – Công nghệ – Kỹ thuật – Toán học (STEM) với bản sắc quê hương.</li>
+             </ul>`
+    },
+    {
+      id: 'hs-door',
+      yaw: 180, pitch: -3,
+      label: 'Bước Ra Sân Trường',
+      portal: true
+    },
+    {
+      id: 'hs-dao',
+      yaw: 245, pitch: -5,
+      label: 'Văn Hóa Dân Tộc Dao',
+      kicker: 'Bản Sắc Văn Hóa Địa Phương',
+      title: 'Không Gian Văn Hóa Dân Tộc Dao',
+      html: `<p>Trưng bày trang phục truyền thống rực rỡ sắc đỏ cùng các vật dụng sinh hoạt đan lát thủ công (gùi mây tre) gắn liền với đời sống đồng bào dân tộc Dao tại địa phương.</p>
+             <ul>
+               <li>Giúp học sinh trân trọng, tự hào và gìn giữ nét đẹp văn hóa các dân tộc anh em ngay trong môi trường học đường.</li>
+             </ul>`
+    },
+    {
+      id: 'hs-paodung',
+      yaw: 288, pitch: -2,
+      label: 'CLB Hát Páo Dung',
+      kicker: 'Nghệ Thuật Dân Gian',
+      title: 'Câu Lạc Bộ Hát Páo Dung & Nhạc Cụ Truyền Thống',
+      html: `<p>Giới thiệu hình ảnh hoạt động sôi nổi của Câu lạc bộ Hát Páo Dung cùng bộ nhạc cụ truyền thống gồm chiêng đồng và trống lễ hội.</p>
+             <ul>
+               <li>Là điểm sáng trong công tác giáo dục nghệ thuật dân gian, bảo tồn làn điệu Páo Dung truyền thống cho thế hệ học sinh trẻ Minh Khương.</li>
+             </ul>`
+    }
+  ];
+
+  // ---- WEBGL 360 CUBEMAP ENGINE (Zero External Dependencies) ----
+  const canvas = document.getElementById('gl-canvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false })
+          || canvas.getContext('experimental-webgl', { antialias: true, alpha: false });
+
+  if (!gl) {
+    const fallback = document.createElement('div');
+    fallback.style.cssText = 'position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:28px;text-align:center;background:rgba(20,10,4,.92);z-index:9;line-height:1.6;';
+    fallback.textContent = 'Trình duyệt hoặc thiết bị hiện chưa hỗ trợ WebGL. Vui lòng bật tăng tốc phần cứng hoặc mở bằng phiên bản Chrome, Edge hay Safari mới hơn để xem không gian 360°.';
+    document.getElementById('scene-interior').appendChild(fallback);
+  }
+
+  // Camera state
+  let yaw = 0;         // radians: 0=N, PI/2=E, PI=S, 3PI/2=W
+  let pitch = 0;       // radians: -PI/2..+PI/2
+  let fov = 84;        // degrees — rộng hơn để bớt cảm giác bó hẹp
+  let targetYaw = 0, targetPitch = 0, targetFov = 84;
+  let velYaw = 0, velPitch = 0;
+  let isDragging = false;
+  let lastX = 0, lastY = 0;
+  let autoRotate = false;
+  let showHotspots = true;
+  let currentScene = 'EXT'; // 'EXT' | 'INT'
+  let animatingToTarget = false;
+  let pinchStartDist = 0, pinchStartFov = 84;
+
+  // Shaders
+  const vsSource = `
+    attribute vec3 aPos;
+    attribute vec2 aUV;
+    uniform mat4 uMVP;
+    varying vec2 vUV;
+    void main() {
+      vUV = aUV;
+      gl_Position = uMVP * vec4(aPos, 1.0);
+    }
+  `;
+  const fsSource = `
+    precision mediump float;
+    varying vec2 vUV;
+    uniform sampler2D uTex;
+    void main() {
+      gl_FragColor = texture2D(uTex, vUV);
+    }
+  `;
+
+  function compileShader(type, src) {
+    const s = gl.createShader(type);
+    gl.shaderSource(s, src);
+    gl.compileShader(s);
+    return s;
+  }
+
+  let program, aPosLoc, aUVLoc, uMVPLoc, uTexLoc;
+  const faceMeshes = [];
+
+  if (gl) {
+    program = gl.createProgram();
+    gl.attachShader(program, compileShader(gl.VERTEX_SHADER, vsSource));
+    gl.attachShader(program, compileShader(gl.FRAGMENT_SHADER, fsSource));
+    gl.linkProgram(program);
+    gl.useProgram(program);
+
+    aPosLoc = gl.getAttribLocation(program, 'aPos');
+    aUVLoc  = gl.getAttribLocation(program, 'aUV');
+    uMVPLoc = gl.getUniformLocation(program, 'uMVP');
+    uTexLoc = gl.getUniformLocation(program, 'uTex');
+
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.DEPTH_TEST);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+
+    // 6 inside-out cube faces matching exact verified Python projections:
+    // Each quad: [TL, TR, BR, TL, BR, BL] with UV (0,0), (1,0), (1,1), (0,1)
+    const FACE_DEFS = [
+      { key: 'N',    verts: [[-1, 1,-1], [ 1, 1,-1], [ 1,-1,-1], [-1,-1,-1]] },
+      { key: 'E',    verts: [[ 1, 1,-1], [ 1, 1, 1], [ 1,-1, 1], [ 1,-1,-1]] },
+      { key: 'S',    verts: [[ 1, 1, 1], [-1, 1, 1], [-1,-1, 1], [ 1,-1, 1]] },
+      { key: 'W',    verts: [[-1, 1, 1], [-1, 1,-1], [-1,-1,-1], [-1,-1, 1]] },
+      { key: 'UP',   verts: [[-1, 1, 1], [ 1, 1, 1], [ 1, 1,-1], [-1, 1,-1]] },
+      { key: 'DOWN', verts: [[-1,-1,-1], [ 1,-1,-1], [ 1,-1, 1], [-1,-1, 1]] }
+    ];
+
+    FACE_DEFS.forEach(def => {
+      const [p0, p1, p2, p3] = def.verts;
+      const data = new Float32Array([
+        p0[0], p0[1], p0[2], 0, 0,
+        p1[0], p1[1], p1[2], 1, 0,
+        p2[0], p2[1], p2[2], 1, 1,
+        p0[0], p0[1], p0[2], 0, 0,
+        p2[0], p2[1], p2[2], 1, 1,
+        p3[0], p3[1], p3[2], 0, 1
+      ]);
+      const buf = gl.createBuffer();
+      gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+
+      const tex = gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([42, 22, 12, 255]));
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+
+      const img = new Image();
+      img.onload = () => {
+        gl.bindTexture(gl.TEXTURE_2D, tex);
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      };
+      img.src = ASSETS[def.key];
+
+      faceMeshes.push({ key: def.key, buf, tex });
+    });
+  }
+
+  // ---- MATRIX MATH (Column-major OpenGL) ----
+  function makePerspective(fovDeg, aspect, near, far) {
+    const f = 1.0 / Math.tan((fovDeg * Math.PI / 180) * 0.5);
+    const nf = 1.0 / (near - far);
+    return new Float32Array([
+      f / aspect, 0, 0, 0,
+      0, f, 0, 0,
+      0, 0, (far + near) * nf, -1,
+      0, 0, 2 * far * near * nf, 0
+    ]);
+  }
+
+  function makeView(yawRad, pitchRad) {
+    const cp = Math.cos(pitchRad), sp = Math.sin(pitchRad);
+    const cy = Math.cos(yawRad),   sy = Math.sin(yawRad);
+    const fx = cp * sy, fy = sp, fz = -cp * cy;
+    const rx = cy, ry = 0, rz = sy;
+    const ux = -sy * sp, uy = cp, uz = cy * sp;
+    // Column-major view matrix (rows are r, u, -f)
+    return new Float32Array([
+      rx, ux, -fx, 0,
+      ry, uy, -fy, 0,
+      rz, uz, -fz, 0,
+       0,  0,   0, 1
+    ]);
+  }
+
+  function mulMat4(a, b) {
+    const out = new Float32Array(16);
+    for (let col = 0; col < 4; col++) {
+      for (let row = 0; row < 4; row++) {
+        out[col * 4 + row] =
+          a[0 * 4 + row] * b[col * 4 + 0] +
+          a[1 * 4 + row] * b[col * 4 + 1] +
+          a[2 * 4 + row] * b[col * 4 + 2] +
+          a[3 * 4 + row] * b[col * 4 + 3];
+      }
+    }
+    return out;
+  }
+
+  function projectDir(mvp, dx, dy, dz, width, height) {
+    const cx = mvp[0]*dx + mvp[4]*dy + mvp[8]*dz  + mvp[12];
+    const cy = mvp[1]*dx + mvp[5]*dy + mvp[9]*dz  + mvp[13];
+    const cz = mvp[2]*dx + mvp[6]*dy + mvp[10]*dz + mvp[14];
+    const cw = mvp[3]*dx + mvp[7]*dy + mvp[11]*dz + mvp[15];
+    if (cw <= 0.05) return null;
+    const nx = cx / cw, ny = cy / cw, nz = cz / cw;
+    if (nz > 1.05 || Math.abs(nx) > 1.15 || Math.abs(ny) > 1.15) return null;
+    return {
+      x: (nx * 0.5 + 0.5) * width,
+      y: (0.5 - ny * 0.5) * height
+    };
+  }
+
+  // ---- CREATE DOM HOTSPOT PINS ----
+  const hsLayer = document.getElementById('hotspots-layer');
+  const hsNodes = HOTSPOTS.map(hs => {
+    const el = document.createElement('div');
+    el.className = 'hs-pin' + (hs.portal ? ' hs-portal' : '');
+    el.innerHTML = `<div class="hs-dot" aria-hidden="true"></div><div class="hs-tag">${hs.label}</div>`;
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (hs.portal) {
+        switchScene('EXT');
+      } else {
+        openModal(hs.kicker, hs.title, hs.html);
+      }
+    });
+    hsLayer.appendChild(el);
+    const yr = hs.yaw * Math.PI / 180;
+    const pr = hs.pitch * Math.PI / 180;
+    return {
+      hs, el,
+      dx: Math.cos(pr) * Math.sin(yr),
+      dy: Math.sin(pr),
+      dz: -Math.cos(pr) * Math.cos(yr)
+    };
+  });
+
+  // ---- RESIZE HANDLING ----
+  function resizeCanvas() {
+    if (!gl) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const w = Math.floor(window.innerWidth * dpr);
+    const h = Math.floor(window.innerHeight * dpr);
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+      gl.viewport(0, 0, w, h);
+    }
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  // ---- INTERACTION: MOUSE & TOUCH ----
+  canvas.addEventListener('mousedown', (e) => {
+    isDragging = true;
+    animatingToTarget = false;
+    lastX = e.clientX; lastY = e.clientY;
+    velYaw = 0; velPitch = 0;
+  });
+  window.addEventListener('mousemove', (e) => {
+    if (!isDragging || currentScene !== 'INT') return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    const scale = (fov / 84) * 0.0048;
+    velYaw = -dx * scale;
+    velPitch = dy * scale;
+    yaw += velYaw;
+    pitch = Math.max(-1.50, Math.min(1.50, pitch + velPitch));
+  });
+  window.addEventListener('mouseup', () => { isDragging = false; });
+
+  canvas.addEventListener('wheel', (e) => {
+    if (currentScene !== 'INT') return;
+    e.preventDefault();
+    targetFov = Math.max(46, Math.min(106, targetFov + e.deltaY * 0.055));
+  }, { passive: false });
+
+  canvas.addEventListener('touchstart', (e) => {
+    if (currentScene !== 'INT') return;
+    animatingToTarget = false;
+    if (e.touches.length === 1) {
+      isDragging = true;
+      lastX = e.touches[0].clientX;
+      lastY = e.touches[0].clientY;
+      velYaw = 0; velPitch = 0;
+    } else if (e.touches.length === 2) {
+      isDragging = false;
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      pinchStartDist = Math.hypot(dx, dy);
+      pinchStartFov = targetFov;
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchmove', (e) => {
+    if (currentScene !== 'INT') return;
+    if (e.touches.length === 1 && isDragging) {
+      const dx = e.touches[0].clientX - lastX;
+      const dy = e.touches[0].clientY - lastY;
+      lastX = e.touches[0].clientX;
+      lastY = e.touches[0].clientY;
+      const scale = (fov / 84) * 0.0054;
+      velYaw = -dx * scale;
+      velPitch = dy * scale;
+      yaw += velYaw;
+      pitch = Math.max(-1.50, Math.min(1.50, pitch + velPitch));
+    } else if (e.touches.length === 2 && pinchStartDist > 0) {
+      const dx = e.touches[0].clientX - e.touches[1].clientX;
+      const dy = e.touches[0].clientY - e.touches[1].clientY;
+      const dist = Math.hypot(dx, dy);
+      targetFov = Math.max(46, Math.min(106, pinchStartFov * (pinchStartDist / Math.max(dist, 20))));
+    }
+  }, { passive: true });
+
+  canvas.addEventListener('touchend', () => { isDragging = false; pinchStartDist = 0; });
+
+  // Keyboard arrows
+  window.addEventListener('keydown', (e) => {
+    if (currentScene !== 'INT') return;
+    if (e.key === 'ArrowLeft')  { animatingToTarget = false; velYaw = -0.025; }
+    if (e.key === 'ArrowRight') { animatingToTarget = false; velYaw =  0.025; }
+    if (e.key === 'ArrowUp')    { animatingToTarget = false; velPitch =  0.018; }
+    if (e.key === 'ArrowDown')  { animatingToTarget = false; velPitch = -0.018; }
+    if (e.key === 'Escape')     { closeModal(); }
+  });
+
+  // ---- SCENE SWITCHING & UI ----
+  const elExt = document.getElementById('scene-exterior');
+  const elInt = document.getElementById('scene-interior');
+  const elBottom = document.getElementById('bottom-hud');
+  const elSub = document.getElementById('scene-subtitle');
+  const btnSceneToggle = document.getElementById('btn-scene-toggle');
+  const btnSceneLabel = document.getElementById('btn-scene-label');
+  const btnAuto = document.getElementById('btn-autorotate');
+  const btnHS = document.getElementById('btn-hotspots');
+  const btnSpeech = document.getElementById('btn-speech');
+  const btnAudioSettings = document.getElementById('btn-audio-settings');
+  const audioPanel = document.getElementById('audio-panel');
+  const btnZIn = document.getElementById('btn-zoom-in');
+  const btnZOut = document.getElementById('btn-zoom-out');
+  const compassBox = document.getElementById('compass-box');
+  const compassNeedle = document.getElementById('compass-needle');
+  const compassLabel = document.getElementById('compass-label');
+
+  function switchScene(target) {
+    const previousScene = currentScene;
+    currentScene = target;
+    closeModal();
+    if (target === 'INT') {
+      stopSpeech();
+      elExt.classList.add('hidden');
+      elInt.classList.add('active');
+      elBottom.classList.remove('hidden');
+      btnSceneLabel.textContent = 'Ra mặt tiền';
+      elSub.textContent = 'Không gian 360° nội thất • Xoay ngang, dọc linh hoạt • Điều chỉnh góc nhìn bằng cuộn hoặc chụm hai ngón';
+      btnAuto.style.display = 'inline-flex';
+      btnHS.style.display = 'inline-flex';
+      btnZIn.style.display = 'inline-flex';
+      btnZOut.style.display = 'inline-flex';
+      compassBox.style.display = 'inline-flex';
+      resizeCanvas();
+      // Gently glide into North tradition wall on entry.
+      flyTo(0, 0, 84);
+      startMusic();
+      if (speechEnabled) speakText('Xin kính chào quý thầy cô, quý phụ huynh, các vị đại biểu và các em học sinh. Chào mừng mọi người đến với không gian tham quan 360 độ Nhà Truyền thống Trường Tiểu học Minh Khương. Kính mời quý vị cùng khám phá lịch sử nhà trường, các hoạt động giáo dục, văn hóa địa phương và những dấu ấn của thầy trò Minh Khương.');
+    } else {
+      const leavingInterior = previousScene === 'INT';
+      stopSpeech();
+      elExt.classList.remove('hidden');
+      elInt.classList.remove('active');
+      elBottom.classList.add('hidden');
+      btnSceneLabel.textContent = 'Vào trong 360°';
+      elSub.textContent = 'Mặt tiền Nhà Truyền Thống • Nhấn cửa chính để bước vào không gian 360°';
+      btnAuto.style.display = 'none';
+      btnHS.style.display = 'none';
+      btnZIn.style.display = 'none';
+      btnZOut.style.display = 'none';
+      compassBox.style.display = 'none';
+      if (leavingInterior && speechEnabled) speakText('Cửa chính và sân trường là không gian kết nối Nhà Truyền thống với các hoạt động học tập, vui chơi và trải nghiệm của học sinh Trường Tiểu học Minh Khương. Xin mời quý vị tiếp tục tham quan khuôn viên nhà trường.');
+    }
+  }
+
+  function normalizeAngleDiff(target, current) {
+    let diff = (target - current) % (Math.PI * 2);
+    if (diff > Math.PI) diff -= Math.PI * 2;
+    if (diff < -Math.PI) diff += Math.PI * 2;
+    return diff;
+  }
+
+  function flyTo(yawDeg, pitchDeg, fovDeg) {
+    const desired = yawDeg * Math.PI / 180;
+    targetYaw = yaw + normalizeAngleDiff(desired, yaw);
+    targetPitch = pitchDeg * Math.PI / 180;
+    if (typeof fovDeg === 'number') targetFov = fovDeg;
+    velYaw = 0; velPitch = 0;
+    animatingToTarget = true;
+  }
+
+  document.getElementById('door-hotspot').addEventListener('click', () => switchScene('INT'));
+  document.getElementById('btn-enter-main').addEventListener('click', () => switchScene('INT'));
+  btnSceneToggle.addEventListener('click', () => switchScene(currentScene === 'EXT' ? 'INT' : 'EXT'));
+
+  btnAuto.addEventListener('click', () => {
+    autoRotate = !autoRotate;
+    btnAuto.classList.toggle('active', autoRotate);
+    if (autoRotate) animatingToTarget = false;
+  });
+
+  btnHS.addEventListener('click', () => {
+    showHotspots = !showHotspots;
+    btnHS.classList.toggle('active', showHotspots);
+    hsLayer.style.display = showHotspots ? 'block' : 'none';
+  });
+
+  btnSpeech.addEventListener('click', () => {
+    speechEnabled = !speechEnabled;
+    syncSpeechButtons();
+    if (!speechEnabled) stopSpeech();
+    else setSpeechStatus('Đã bật thuyết minh tiếng Việt', 1800);
+  });
+
+  btnAudioSettings.addEventListener('click', () => audioPanel.classList.toggle('open'));
+  document.getElementById('audio-panel-close').addEventListener('click', () => audioPanel.classList.remove('open'));
+  document.addEventListener('click', (event) => {
+    if (audioPanel.classList.contains('open') && !audioPanel.contains(event.target) && !btnAudioSettings.contains(event.target)) {
+      audioPanel.classList.remove('open');
+    }
+  });
+
+  btnZIn.addEventListener('click', () => { targetFov = Math.max(46, targetFov - 9); });
+  btnZOut.addEventListener('click', () => { targetFov = Math.min(106, targetFov + 9); });
+
+  document.getElementById('btn-fullscreen').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      (document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen)?.call(document.documentElement);
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    }
+  });
+
+  const zoneBtns = document.querySelectorAll('.zone-btn');
+  zoneBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const z = btn.getAttribute('data-zone');
+      if (z === 'EXT') { switchScene('EXT'); return; }
+      if (z === 'N')  flyTo(0, 0, 84);
+      if (z === 'E')  flyTo(90, -3, 84);
+      if (z === 'S')  flyTo(180, -2, 84);
+      if (z === 'W')  flyTo(270, -3, 84);
+      if (z === 'UP') {
+        flyTo((yaw * 180 / Math.PI), 72, 90);
+        if (speechEnabled) speakText('Phía trên là phần trần cót tre, tạo nên nét mộc mạc và gần gũi cho không gian Nhà Truyền thống. Chất liệu tre gợi nhắc vẻ đẹp kiến trúc truyền thống và sự khéo léo trong cách sử dụng vật liệu tự nhiên.');
+      }
+      if (z === 'S' && speechEnabled) speakText('Đây là hướng cửa chính, mở ra sân trường và không gian sinh hoạt chung. Từ đây, các hoạt động học tập, vui chơi và trải nghiệm của học sinh được kết nối với không gian truyền thống của nhà trường.');
+    });
+  });
+
+  // ---- OFFLINE SPEECH + AMBIENT AUDIO ----
+  const speechStatus = document.getElementById('speech-status');
+  const voiceSelect = document.getElementById('voice-select');
+  const speechRateInput = document.getElementById('speech-rate');
+  const speechVolumeInput = document.getElementById('speech-volume');
+  const musicVolumeInput = document.getElementById('music-volume');
+  const speechRateValue = document.getElementById('speech-rate-value');
+  const speechVolumeValue = document.getElementById('speech-volume-value');
+  const musicVolumeValue = document.getElementById('music-volume-value');
+  const voiceState = document.getElementById('voice-state');
+  const musicState = document.getElementById('music-state');
+  const musicFileInput = document.getElementById('music-file');
+  const audioSpeechToggle = document.getElementById('audio-speech-toggle');
+  const musicToggle = document.getElementById('music-toggle');
+
+  let speechEnabled = true;
+  let speechVoices = [];
+  let speechToken = 0;
+  let isSpeaking = false;
+  let speechStatusTimer = 0;
+  let speechVolume = 1;
+  let musicVolume = 0.22;
+  let musicEnabled = true;
+  let ducking = false;
+  let audioContext = null;
+  let musicMaster = null;
+  let musicTimer = 0;
+  let musicStep = 0;
+  let selectedTrackUrl = '';
+  const localMusic = new Audio();
+  localMusic.loop = true;
+  localMusic.preload = 'none';
+
+  function htmlToText(markup) {
+    const box = document.createElement('div');
+    box.innerHTML = markup || '';
+    box.querySelectorAll('script,style').forEach(node => node.remove());
+    return (box.textContent || box.innerText || '').replace(/\s+/g, ' ').trim();
+  }
+
+  function setSpeechStatus(message, duration) {
+    speechStatus.textContent = message;
+    speechStatus.classList.toggle('visible', Boolean(message));
+    if (speechStatusTimer) clearTimeout(speechStatusTimer);
+    if (duration) speechStatusTimer = setTimeout(() => speechStatus.classList.remove('visible'), duration);
+  }
+
+  function syncSpeechButtons() {
+    btnSpeech.classList.toggle('active', speechEnabled);
+    btnSpeech.setAttribute('aria-pressed', String(speechEnabled));
+    audioSpeechToggle.classList.toggle('active', speechEnabled);
+    audioSpeechToggle.textContent = speechEnabled ? 'Đang bật' : 'Đang tắt';
+  }
+
+  function choosePreferredVoice(voices) {
+    const vi = voices.filter(v => /^vi([_-]|$)/i.test(v.lang || ''));
+    if (!vi.length) return null;
+    const score = (voice) => {
+      const name = (voice.name || '').toLowerCase();
+      let value = 0;
+      if (/hoài?\s*my|hoai[ -]?my/.test(name)) value += 120;
+      if (/linh/.test(name)) value += 95;
+      if (/female|woman|girl|\bnu\b|nữ/.test(name)) value += 55;
+      if (/natural|neural|online|enhanced/.test(name)) value += 35;
+      if (/google.*vietnamese|vietnamese.*google/.test(name)) value += 22;
+      if (/microsoft/.test(name)) value += 12;
+      if (voice.default) value += 2;
+      return value;
+    };
+    return vi.slice().sort((a,b) => score(b) - score(a))[0];
+  }
+
+  function refreshVoiceList() {
+    if (!('speechSynthesis' in window)) {
+      voiceSelect.innerHTML = '<option value="">Trình duyệt chưa hỗ trợ giọng đọc</option>';
+      voiceState.textContent = 'Không hỗ trợ';
+      return;
+    }
+    const oldValue = voiceSelect.value;
+    const voices = window.speechSynthesis.getVoices();
+    speechVoices = voices.filter(v => /^vi([_-]|$)/i.test(v.lang || ''));
+    voiceSelect.innerHTML = '';
+    const auto = document.createElement('option');
+    auto.value = '';
+    auto.textContent = 'Tự chọn giọng tiếng Việt';
+    voiceSelect.appendChild(auto);
+    speechVoices.forEach(voice => {
+      const option = document.createElement('option');
+      option.value = voice.voiceURI || voice.name;
+      option.textContent = `${voice.name} (${voice.lang})`;
+      voiceSelect.appendChild(option);
+    });
+    if (oldValue && speechVoices.some(v => (v.voiceURI || v.name) === oldValue)) voiceSelect.value = oldValue;
+    else {
+      const preferred = choosePreferredVoice(speechVoices);
+      if (preferred) voiceSelect.value = preferred.voiceURI || preferred.name;
+    }
+    const chosen = speechVoices.find(v => (v.voiceURI || v.name) === voiceSelect.value) || choosePreferredVoice(speechVoices);
+    voiceState.textContent = chosen ? 'Đã chọn giọng thiết bị' : 'Chờ giọng tiếng Việt';
+  }
+
+  if ('speechSynthesis' in window) {
+    refreshVoiceList();
+    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoiceList);
+    window.speechSynthesis.onvoiceschanged = refreshVoiceList;
+  }
+
+  function selectedSpeechVoice() {
+    const key = voiceSelect.value;
+    return speechVoices.find(v => (v.voiceURI || v.name) === key) || choosePreferredVoice(speechVoices);
+  }
+
+  function splitSpeech(text) {
+    const clean = String(text || '')
+      .replace(/\s+/g, ' ')
+      .replace(/\s*([,;:])\s*/g, '$1 ')
+      .trim();
+    if (!clean) return [];
+    // Keep complete sentences together; split long sentences at natural pauses.
+    const sentences = clean.match(/[^.!?。！？]+[.!?。！？]*/g) || [clean];
+    const chunks = [];
+    sentences.forEach(sentence => {
+      const part = sentence.trim();
+      if (part.length <= 165) { if (part) chunks.push(part); return; }
+      const clauses = part.split(/(?<=[,;:])\s+/);
+      let buffer = '';
+      clauses.forEach(clause => {
+        if (!buffer) buffer = clause;
+        else if ((buffer + ' ' + clause).length <= 165) buffer += ' ' + clause;
+        else { chunks.push(buffer.trim()); buffer = clause; }
+      });
+      if (buffer) {
+        while (buffer.length > 165) {
+          let cut = buffer.lastIndexOf(' ', 150);
+          if (cut < 95) cut = 150;
+          chunks.push(buffer.slice(0, cut).trim());
+          buffer = buffer.slice(cut).trim();
+        }
+        if (buffer) chunks.push(buffer);
+      }
+    });
+    return chunks;
+  }
+
+  function applyMusicVolume() {
+    const level = musicEnabled ? musicVolume * (ducking ? 0.24 : 1) : 0;
+    if (musicMaster && audioContext) {
+      musicMaster.gain.setTargetAtTime(level, audioContext.currentTime, 0.28);
+    }
+    localMusic.volume = Math.max(0, Math.min(1, level));
+  }
+
+  function setDucking(active) {
+    ducking = Boolean(active);
+    applyMusicVolume();
+  }
+
+  function stopSpeech() {
+    speechToken++;
+    if ('speechSynthesis' in window) {
+      try { window.speechSynthesis.cancel(); } catch (_) {}
+    }
+    isSpeaking = false;
+    setDucking(false);
+    setSpeechStatus('Đã dừng thuyết minh', 1200);
+  }
+
+  function speakText(text) {
+    if (!speechEnabled) return;
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      setSpeechStatus('Thiết bị chưa hỗ trợ thuyết minh tự động', 3200);
+      return;
+    }
+    const chunks = splitSpeech(text);
+    if (!chunks.length) return;
+    speechToken++;
+    const token = speechToken;
+    window.speechSynthesis.cancel();
+    isSpeaking = true;
+    setSpeechStatus('Đang thuyết minh tiếng Việt…');
+    const voice = selectedSpeechVoice();
+    let index = 0;
+    const next = () => {
+      if (token !== speechToken) return;
+      if (index >= chunks.length) {
+        isSpeaking = false;
+        setDucking(false);
+        setSpeechStatus('Đã thuyết minh xong', 1800);
+        return;
+      }
+      const utterance = new SpeechSynthesisUtterance(chunks[index++]);
+      utterance.lang = 'vi-VN';
+      utterance.rate = Number(speechRateInput.value || 0.90);
+      utterance.pitch = 1.0;
+      utterance.volume = speechVolume;
+      if (voice) utterance.voice = voice;
+      utterance.onstart = () => { if (token === speechToken) setDucking(true); };
+      utterance.onend = () => {
+        if (token !== speechToken) return;
+        window.setTimeout(next, 180);
+      };
+      utterance.onerror = (event) => {
+        if (token !== speechToken) return;
+        if (event.error !== 'interrupted' && event.error !== 'canceled') setSpeechStatus('Không phát được giọng đọc trên thiết bị', 3000);
+        next();
+      };
+      window.speechSynthesis.speak(utterance);
+    };
+    window.speechSynthesis.resume();
+    next();
+  }
+
+  function ensureAudioContext() {
+    if (audioContext) return true;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return false;
+    audioContext = new AudioCtx();
+    musicMaster = audioContext.createGain();
+    musicMaster.gain.value = musicVolume;
+    musicMaster.connect(audioContext.destination);
+    return true;
+  }
+
+  function createEnvelopeGain(start, peak, attack, decay, duration) {
+    const gain = audioContext.createGain();
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak), start + attack);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + duration + decay);
+    gain.connect(musicMaster);
+    return gain;
+  }
+
+  function playFlute(freq, when, duration) {
+    const osc = audioContext.createOscillator();
+    const mellow = audioContext.createBiquadFilter();
+    const env = createEnvelopeGain(when, 0.105, 0.09, 0.18, duration);
+    osc.type = 'sine'; osc.frequency.setValueAtTime(freq, when);
+    mellow.type = 'lowpass'; mellow.frequency.setValueAtTime(1750, when); mellow.Q.value = 0.35;
+    osc.connect(mellow); mellow.connect(env);
+    osc.start(when); osc.stop(when + duration + 0.24);
+    const vibrato = audioContext.createOscillator();
+    const vibratoDepth = audioContext.createGain();
+    vibrato.frequency.value = 4.7; vibratoDepth.gain.value = 2.2;
+    vibrato.connect(vibratoDepth); vibratoDepth.connect(osc.detune);
+    vibrato.start(when); vibrato.stop(when + duration + 0.18);
+  }
+
+  function playPluck(freq, when) {
+    const osc = audioContext.createOscillator();
+    const filter = audioContext.createBiquadFilter();
+    const env = createEnvelopeGain(when, 0.045, 0.012, 0.42, 0.44);
+    osc.type = 'triangle'; osc.frequency.value = freq * 0.5;
+    filter.type = 'lowpass'; filter.frequency.value = 1150; filter.Q.value = 0.5;
+    osc.connect(filter); filter.connect(env);
+    osc.start(when); osc.stop(when + 0.5);
+  }
+
+  function playBell(freq, when) {
+    [1, 2.72].forEach((partial, i) => {
+      const osc = audioContext.createOscillator();
+      const env = createEnvelopeGain(when, i ? 0.012 : 0.026, 0.008, 1.0, 0.9);
+      osc.type = 'sine'; osc.frequency.value = freq * partial;
+      osc.connect(env); osc.start(when); osc.stop(when + 1.05);
+    });
+  }
+
+  const pentatonicNotes = [293.66, 329.63, 392.00, 440.00, 523.25, 440.00, 392.00, 329.63];
+  function scheduleMusicStep() {
+    if (!audioContext || !musicEnabled || selectedTrackUrl) return;
+    const now = audioContext.currentTime + 0.035;
+    const note = pentatonicNotes[musicStep % pentatonicNotes.length];
+    playFlute(note, now, 0.48);
+    if (musicStep % 2 === 0) playPluck(note * 0.5, now);
+    if (musicStep % 8 === 0) playBell(note * 2, now);
+    musicStep++;
+  }
+
+  async function startMusic() {
+    if (!musicEnabled) return;
+    if (selectedTrackUrl) {
+      applyMusicVolume();
+      try {
+        await localMusic.play();
+        musicState.textContent = 'Đang phát bản thu âm đã chọn.';
+      } catch (_) {
+        musicState.textContent = 'Nhấn bật nhạc để cho phép trình duyệt phát âm thanh.';
+      }
+      return;
+    }
+    if (!ensureAudioContext()) {
+      musicState.textContent = 'Thiết bị chưa hỗ trợ Web Audio API.';
+      return;
+    }
+    try { await audioContext.resume(); } catch (_) {}
+    if (!musicTimer) {
+      musicStep = 0;
+      scheduleMusicStep();
+      musicTimer = window.setInterval(scheduleMusicStep, 620);
+    }
+    applyMusicVolume();
+    musicState.textContent = 'Đang phát hòa âm mô phỏng offline.';
+  }
+
+  function stopMusic() {
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = 0; }
+    try { localMusic.pause(); } catch (_) {}
+    if (musicMaster && audioContext) musicMaster.gain.setTargetAtTime(0, audioContext.currentTime, 0.2);
+    musicState.textContent = 'Nhạc nền đang tắt.';
+  }
+
+  function syncMusicControls() {
+    musicToggle.classList.toggle('active', musicEnabled);
+    musicToggle.textContent = musicEnabled ? 'Đang bật' : 'Đang tắt';
+    applyMusicVolume();
+  }
+
+  audioSpeechToggle.addEventListener('click', () => {
+    speechEnabled = !speechEnabled;
+    syncSpeechButtons();
+    if (!speechEnabled) stopSpeech();
+  });
+  musicToggle.addEventListener('click', () => {
+    musicEnabled = !musicEnabled;
+    syncMusicControls();
+    if (musicEnabled) startMusic(); else stopMusic();
+  });
+  voiceSelect.addEventListener('change', () => {
+    const voice = selectedSpeechVoice();
+    voiceState.textContent = voice ? 'Đã chọn giọng thiết bị' : 'Tự động';
+  });
+  speechRateInput.addEventListener('input', () => {
+    speechRateValue.textContent = `${Number(speechRateInput.value).toFixed(2).replace('.', ',')}×`;
+  });
+  speechVolumeInput.addEventListener('input', () => {
+    speechVolume = Number(speechVolumeInput.value);
+    speechVolumeValue.textContent = `${Math.round(speechVolume * 100)}%`;
+  });
+  musicVolumeInput.addEventListener('input', () => {
+    musicVolume = Number(musicVolumeInput.value);
+    musicVolumeValue.textContent = `${Math.round(musicVolume * 100)}%`;
+    applyMusicVolume();
+  });
+  musicFileInput.addEventListener('change', () => {
+    const file = musicFileInput.files && musicFileInput.files[0];
+    if (!file) return;
+    if (!file.type.startsWith('audio/') && !/\.(mp3|wav|ogg|m4a|aac)$/i.test(file.name)) {
+      musicState.textContent = 'Tệp đã chọn không phải định dạng âm thanh.';
+      musicFileInput.value = '';
+      return;
+    }
+    if (selectedTrackUrl) URL.revokeObjectURL(selectedTrackUrl);
+    selectedTrackUrl = URL.createObjectURL(file);
+    localMusic.src = selectedTrackUrl;
+    localMusic.load();
+    if (musicTimer) { clearInterval(musicTimer); musicTimer = 0; }
+    musicState.textContent = `Đã chọn: ${file.name}. Nhấn bật nhạc để phát.`;
+    if (musicEnabled && currentScene === 'INT') startMusic();
+  });
+  localMusic.addEventListener('ended', () => { if (musicEnabled) startMusic(); });
+  syncSpeechButtons();
+  syncMusicControls();
+
+  // Modal controls
+  const modal = document.getElementById('info-modal');
+  let activeNarration = '';
+  function openModal(kicker, title, html) {
+    document.getElementById('modal-kicker').textContent = kicker;
+    document.getElementById('modal-title').textContent = title;
+    document.getElementById('modal-body').innerHTML = html;
+    const plain = htmlToText(html);
+    activeNarration = `${title}. ${plain}`;
+    modal.classList.add('open');
+    if (speechEnabled) window.setTimeout(() => speakText(activeNarration), 180);
+  }
+  function closeModal() {
+    modal.classList.remove('open');
+    if (isSpeaking) stopSpeech();
+  }
+  document.getElementById('modal-close').addEventListener('click', closeModal);
+  modal.addEventListener('click', (e) => { if (e.target === modal) closeModal(); });
+  document.getElementById('btn-modal-speak').addEventListener('click', () => {
+    if (activeNarration) speakText(activeNarration);
+  });
+  document.getElementById('btn-modal-stop').addEventListener('click', stopSpeech);
+
+  // ---- RENDER LOOP ----
+  function updateActiveZoneUI() {
+    let deg = ((yaw * 180 / Math.PI) % 360 + 360) % 360;
+    compassNeedle.style.transform = `rotate(${deg}deg)`;
+    let zKey = 'N', zName = 'Truyền thống';
+    if (pitch > 0.85) {
+      zKey = 'UP'; zName = 'Trần cót tre';
+    } else if (deg >= 45 && deg < 135) {
+      zKey = 'E'; zName = 'Thư viện & STEM';
+    } else if (deg >= 135 && deg < 225) {
+      zKey = 'S'; zName = 'Cửa ra sân';
+    } else if (deg >= 225 && deg < 315) {
+      zKey = 'W'; zName = 'Văn hóa Dao';
+    }
+    compassLabel.textContent = zName;
+    zoneBtns.forEach(b => b.classList.toggle('active', b.getAttribute('data-zone') === zKey));
+  }
+
+  function render() {
+    requestAnimationFrame(render);
+    if (!gl || currentScene !== 'INT') return;
+
+    // Smooth camera physics
+    if (animatingToTarget) {
+      const dy = targetYaw - yaw;
+      const dp = targetPitch - pitch;
+      yaw += dy * 0.11;
+      pitch += dp * 0.11;
+      if (Math.abs(dy) < 0.0015 && Math.abs(dp) < 0.0015) {
+        yaw = targetYaw;
+        pitch = targetPitch;
+        animatingToTarget = false;
+      }
+    } else if (!isDragging) {
+      yaw += velYaw;
+      pitch = Math.max(-1.50, Math.min(1.50, pitch + velPitch));
+      velYaw *= 0.90;
+      velPitch *= 0.90;
+      if (autoRotate && !modal.classList.contains('open')) {
+        yaw += 0.0022;
+      }
+    }
+
+    fov += (targetFov - fov) * 0.17;
+
+    const aspect = canvas.width / Math.max(1, canvas.height);
+    const proj = makePerspective(fov, aspect, 0.05, 10.0);
+    const view = makeView(yaw, pitch);
+    const mvp  = mulMat4(proj, view);
+
+    gl.clearColor(0.08, 0.04, 0.02, 1.0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.useProgram(program);
+    gl.uniformMatrix4fv(uMVPLoc, false, mvp);
+    gl.uniform1i(uTexLoc, 0);
+    gl.activeTexture(gl.TEXTURE0);
+
+    for (let i = 0; i < faceMeshes.length; i++) {
+      const m = faceMeshes[i];
+      gl.bindBuffer(gl.ARRAY_BUFFER, m.buf);
+      gl.enableVertexAttribArray(aPosLoc);
+      gl.vertexAttribPointer(aPosLoc, 3, gl.FLOAT, false, 20, 0);
+      gl.enableVertexAttribArray(aUVLoc);
+      gl.vertexAttribPointer(aUVLoc, 2, gl.FLOAT, false, 20, 12);
+      gl.bindTexture(gl.TEXTURE_2D, m.tex);
+      gl.drawArrays(gl.TRIANGLES, 0, 6);
+    }
+
+    // Project 3D hotspots cleanly onto 2D viewport
+    if (showHotspots) {
+      const vw = window.innerWidth, vh = window.innerHeight;
+      for (let i = 0; i < hsNodes.length; i++) {
+        const n = hsNodes[i];
+        const pt = projectDir(mvp, n.dx, n.dy, n.dz, vw, vh);
+        if (pt) {
+          n.el.style.display = 'flex';
+          n.el.style.transform = `translate3d(${pt.x.toFixed(1)}px, ${pt.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
+        } else {
+          n.el.style.display = 'none';
+        }
+      }
+    }
+
+    updateActiveZoneUI();
+  }
+
+  requestAnimationFrame(render);
+})();
+</script>
+</body>
+</html>
